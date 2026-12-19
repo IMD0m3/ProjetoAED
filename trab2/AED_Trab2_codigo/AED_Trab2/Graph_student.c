@@ -18,10 +18,10 @@
  */
 
 /*
- *  STUDENT NAME :
- *  STUDENT NUMBER :
- *  STUDENT NAME :
- *  STUDENT NUMBER :
+ *  STUDENT NAME : João André Silva Vieira
+ *  STUDENT NUMBER : 132523
+ *  STUDENT NAME : Rafael Alexandre Almeida Alves 
+ *  STUDENT NUMBER : 131828
  */
 
 /*
@@ -114,10 +114,8 @@ static int binary_search_dest(const uint16_t* dest, uint32_t start,
   return -1;
 }
 
-/* [Função auxiliar] Devolve o índice (nos arrays dest/edge_weights) do arco
- * u -> v, ou -1 se o arco não existir ou se u ou v estiverem inativos.
- * Partilhada por GraphHasEdge e GraphGetEdgeWeight. Custo: O(log deg_out(u)),
- * porque os destinos de cada vértice estão ordenados no CSR. */
+// Devolve o índice do arco u -> v, ou -1 se não existir ou se u/v estiverem inativos.
+// Usada por GraphHasEdge e GraphGetEdgeWeight.
 static int find_active_arc(const Graph* g, uint16_t u, uint16_t v) {
   if (!IndicesSetContains(g->active_vertices, u) ||
       !IndicesSetContains(g->active_vertices, v))
@@ -446,7 +444,7 @@ bool GraphSetVertexWeight(Graph* g, uint16_t v, double weight) {
       !g->vertex_weights)
     return false;
 
-  /* O peso do vértice v está guardado na posição v do array vertex_weights. */
+  // o peso de v está na posição v do array
   g->vertex_weights[v] = weight;
   return true;
 }
@@ -463,8 +461,7 @@ bool GraphSetVertexWeight(Graph* g, uint16_t v, double weight) {
 bool GraphSetVertexActive(Graph* g, uint16_t v, bool active) {
   if (!g || v >= g->num_vertices) return false;
 
-  /* IndicesSetAdd / IndicesSetRemove devolvem true apenas se o conjunto foi
-   * de facto alterado, que é exatamente o valor de retorno pedido. */
+  // Add e Remove já devolvem true só se o conjunto mudou
   if (active) return IndicesSetAdd(g->active_vertices, v);
   return IndicesSetRemove(g->active_vertices, v);
 }
@@ -500,9 +497,9 @@ double GraphGetEdgeWeight(const Graph* g, uint16_t u, uint16_t v) {
   if (!g || u >= g->num_vertices || v >= g->num_vertices) return 0.0;
 
   int arc = find_active_arc(g, u, v);
-  if (arc == -1) return 0.0; /* aresta inexistente ou vértice inativo */
+  if (arc == -1) return 0.0;  // aresta inexistente ou vértice inativo
 
-  /* Os pesos estão alinhados com o array dest (mesmo índice de arco). */
+  // os pesos usam o mesmo índice do array dest
   return g->is_edge_weighted ? g->edge_weights[arc] : 1.0;
 }
 
@@ -518,8 +515,7 @@ double GraphGetEdgeWeight(const Graph* g, uint16_t u, uint16_t v) {
 uint32_t GraphGetVertexOutDegree(const Graph* g, uint16_t v) {
   if (!g || v >= g->num_vertices || !GraphIsVertexActive(g, v)) return 0;
 
-  /* Os arcos que saem de v ocupam dest[offsets_out[v] .. offsets_out[v+1]-1]
-   * (CSR). Só contam os que chegam a vértices ativos. */
+  // percorre os arcos de saída de v (CSR) e conta os que vão para vértices ativos
   uint32_t degree = 0;
   for (uint32_t i = g->offsets_out[v]; i < g->offsets_out[v + 1]; i++) {
     if (IndicesSetContains(g->active_vertices, g->dest[i])) degree++;
@@ -539,8 +535,7 @@ uint32_t GraphGetVertexOutDegree(const Graph* g, uint16_t v) {
 uint32_t GraphGetVertexInDegree(const Graph* g, uint16_t v) {
   if (!g || v >= g->num_vertices || !GraphIsVertexActive(g, v)) return 0;
 
-  /* Os arcos que chegam a v ocupam src[offsets_in[v] .. offsets_in[v+1]-1]
-   * (CSC). Só contam os que partem de vértices ativos. */
+  // percorre os arcos de entrada de v (CSC) e conta os que vêm de vértices ativos
   uint32_t degree = 0;
   for (uint32_t i = g->offsets_in[v]; i < g->offsets_in[v + 1]; i++) {
     if (IndicesSetContains(g->active_vertices, g->src[i])) degree++;

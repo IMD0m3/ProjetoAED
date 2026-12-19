@@ -18,10 +18,10 @@
  */
 
 /*
- *  STUDENT NAME :
- *  STUDENT NUMBER :
- *  STUDENT NAME :
- *  STUDENT NUMBER :
+ *  STUDENT NAME : João André Silva Vieira
+ *  STUDENT NUMBER : 132523
+ *  STUDENT NAME : Rafael Alexandre Almeida Alves
+ *  STUDENT NUMBER : 131828
  */
 
 /*
@@ -103,20 +103,17 @@ typedef struct {
   double opt_solution_weight; /**< Peso acumulado da solução ótima */
 } BenchmarkResult;
 
-/* Tempo mínimo acumulado (ms) para que a média do tempo seja fiável em
- * grafos pequenos, onde uma única execução dura microssegundos. */
+// Tempo mínimo acumulado (ms) para a média ser fiável em grafos pequenos
 #define MIN_TOTAL_TIME_MS 50.0
 #define MAX_REPETITIONS 2000
 
-/* Dimensões das baterias. Podem ser reduzidas na compilação para correr o
- * benchmark sob o valgrind em tempo útil, por exemplo:
- *   make valgrind-benchmark CFLAGS="-Wall -Wextra -O2 -g -std=c17 -I. \
- *        -DBENCH_V_MAX=10 -DBENCH_V_FIXED=9"                              */
+// Tamanhos das baterias. Podem ser reduzidos na compilação (ex: para o valgrind):
+// make valgrind-benchmark CFLAGS="... -DBENCH_V_MAX=10 -DBENCH_V_FIXED=9"
 #ifndef BENCH_V_MAX
-#define BENCH_V_MAX 24 /* maior V da bateria de escalabilidade */
+#define BENCH_V_MAX 24  // maior V da bateria de escalabilidade
 #endif
 #ifndef BENCH_V_FIXED
-#define BENCH_V_FIXED 18 /* V fixo das baterias 2, 3 e 4 (múltiplo de 3) */
+#define BENCH_V_FIXED 18  // V fixo das baterias 2, 3 e 4 (múltiplo de 3)
 #endif
 
 /* ========================================================================= */
@@ -167,18 +164,9 @@ static void print_terminal_row(const BenchmarkResult* r) {
          r->solutions_found, r->opt_solution_size, r->opt_solution_weight);
 }
 
-/* ========================================================================= */
-/* Função Auxiliar para Executar um Ensaio num Grafo Dado                    */
-/* ========================================================================= */
-
-/**
- * Executa um ensaio: resolve o MDS (ou MWDS) de g e regista tempo e contadores.
- *
- * Em grafos pequenos uma execução dura microssegundos, pelo que o problema é
- * resolvido várias vezes até se acumularem MIN_TOTAL_TIME_MS e regista-se o
- * tempo médio. Os contadores são determinísticos: ficam os da última execução.
- * O resultado é impresso no terminal e escrito no CSV.
- */
+// Executa um ensaio: resolve o MDS (ou MWDS) de g e regista tempo e contadores.
+// Repete até acumular MIN_TOTAL_TIME_MS e usa o tempo médio.
+// Os contadores são os da última execução. Imprime no terminal e escreve no CSV.
 static BenchmarkResult run_single_benchmark(FILE* csv, const char* experiment,
                                             const char* topology, Graph* g,
                                             DominanceType dom_type,
@@ -202,9 +190,9 @@ static BenchmarkResult run_single_benchmark(FILE* csv, const char* experiment,
   int reps = 0;
 
   do {
-    IndicesSetDestroy(&opt_set); /* liberta a solução da repetição anterior */
+    IndicesSetDestroy(&opt_set);  // liberta a solução da repetição anterior
 
-    /* Reiniciar os contadores globais */
+    // reinicia os contadores
     CountersReset();
 
     double start_t = get_time_ms();
@@ -229,7 +217,7 @@ static BenchmarkResult run_single_benchmark(FILE* csv, const char* experiment,
   res.best_updates = g_best_updates;
 
   if (opt_set) {
-    /* Confirmação independente: a solução devolvida tem de ser dominante. */
+    // confirma que a solução é mesmo dominante
     if (!GraphIsDominatingSetMode(g, opt_set, dom_type)) {
       printf("[ERRO] Solução devolvida não é dominante (%s, %s)!\n",
              experiment, topology);
@@ -244,32 +232,24 @@ static BenchmarkResult run_single_benchmark(FILE* csv, const char* experiment,
   return res;
 }
 
-/** Gera um grafo Erdős–Rényi G(V, p) com os parâmetros dados. */
+// Gera um grafo aleatório G(V, p)
 static Graph* make_er_graph(uint16_t V, double p, bool is_digraph,
                             unsigned int seed) {
   GraphGenParams params = GraphGenDefaultParams(V);
   params.edge_probability = p;
   params.is_digraph = is_digraph;
-  params.is_vertex_weighted = true; /* pesos aleatórios em [1, 50] */
+  params.is_vertex_weighted = true;  // pesos aleatórios em [1, 50]
   params.seed = seed;
   return GraphGenRandomER(&params);
 }
 
-/* Sementes usadas nos grafos aleatórios: 3 instâncias por configuração, para
- * separar o efeito do tamanho/densidade da variação entre instâncias. */
+// Sementes dos grafos aleatórios (3 instâncias por configuração)
 static const unsigned int SEEDS[] = {42, 1234, 2026};
 #define NUM_SEEDS (sizeof(SEEDS) / sizeof(SEEDS[0]))
 
-/* ========================================================================= */
-/* Bateria 0: Validação contra valores ótimos conhecidos                     */
-/* ========================================================================= */
-
-/**
- * Antes de medir, confirma-se que a procura devolve o ótimo teórico em
- * topologias cuja dimensão do MDS é conhecida (grafos não-orientados):
- *   estrela e completo: 1;  caminho e ciclo: ceil(V/3);  ciclo orientado
- *   (OUT ou IN): ceil(V/2);  grelha 4x4: 4.
- */
+// Bateria 0: validação com ótimos conhecidos
+// estrela e completo: 1; caminho e ciclo: ceil(V/3);
+// ciclo orientado: ceil(V/2); grelha 4x4: 4
 static int run_validation(void) {
   printf("\n=== BATERIA 0: Validação com ótimos teóricos conhecidos ===\n");
   int failures = 0;
@@ -318,8 +298,7 @@ static int run_validation(void) {
   IndicesSetDestroy(&mds);
   GraphDestroy(&grid);
 
-  /* Em grafos sem pesos nos vértices (peso 1), o MWDS tem de ter o mesmo
-   * custo que o MDS. */
+  // sem pesos nos vértices, o MWDS tem o mesmo custo que o MDS
   for (unsigned int s = 0; s < NUM_SEEDS; s++) {
     GraphGenParams params = GraphGenDefaultParams(12);
     params.is_vertex_weighted = false;
@@ -343,16 +322,9 @@ static int run_validation(void) {
   return failures;
 }
 
-/* ========================================================================= */
-/* Bateria 1: Escalabilidade (variação de V)                                 */
-/* ========================================================================= */
-
-/**
- * V = 4, 6, ..., 24 em grafos ER não-orientados com p = 0.25 (densidade
- * moderada, típica de redes reais), 3 sementes, MDS e MWDS.
- * Objetivo: confirmar o crescimento exponencial O(2^V) do tempo e dos
- * contadores e estimar a razão T(V+2)/T(V) (deve rondar 4 × fator polinomial).
- */
+// Bateria 1: escalabilidade
+// V = 4, 6, ..., 24 com p = 0.25, 3 sementes, MDS e MWDS
+// Objetivo: confirmar o crescimento exponencial O(2^V)
 static void run_scaling(FILE* csv) {
   print_table_header("=== BATERIA 1: Escalabilidade (ER, p = 0.25, Undir) ===");
   for (uint16_t V = 4; V <= BENCH_V_MAX; V += 2) {
@@ -368,15 +340,9 @@ static void run_scaling(FILE* csv) {
   }
 }
 
-/* ========================================================================= */
-/* Bateria 2: Impacto da densidade (variação de p com V fixo)                */
-/* ========================================================================= */
-
-/**
- * V = 18 fixo e p em {0.05, ..., 1.0}, grafos não-orientados, 3 sementes.
- * Com V fixo, o nº de subconjuntos é sempre 2^18: só muda o trabalho por
- * candidato (nº de vizinhos visitados) e o nº de soluções válidas.
- */
+// Bateria 2: densidade
+// V fixo e p entre 0.05 e 1.0, 3 sementes
+// O nº de subconjuntos é sempre o mesmo, só muda o trabalho por candidato
 static void run_density(FILE* csv) {
   print_table_header("=== BATERIA 2: Densidade (ER, V = BENCH_V_FIXED, Undir) ===");
   const double probs[] = {0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 1.00};
@@ -394,14 +360,7 @@ static void run_density(FILE* csv) {
   }
 }
 
-/* ========================================================================= */
-/* Bateria 3: Topologias especiais (mesmo V)                                 */
-/* ========================================================================= */
-
-/**
- * V = 18 em várias topologias não-orientadas. O nº de candidatos é igual
- * (2^18); muda o custo da verificação e o nº/tamanho das soluções.
- */
+// Bateria 3: topologias especiais com o mesmo V
 static void run_topologies(FILE* csv) {
   print_table_header("=== BATERIA 3: Topologias especiais (V = BENCH_V_FIXED, Undir) ===");
   const uint16_t V = BENCH_V_FIXED;
@@ -425,15 +384,8 @@ static void run_topologies(FILE* csv) {
   }
 }
 
-/* ========================================================================= */
-/* Bateria 4: Dígrafos — Out-Dominance vs In-Dominance                       */
-/* ========================================================================= */
-
-/**
- * Dígrafos ER com V = 18 e p em {0.10, 0.25, 0.50}, 3 sementes, e topologias
- * orientadas (estrela 0 -> i, caminho, ciclo). Cada grafo é resolvido nos dois
- * modos, para MDS e MWDS, e as soluções são comparadas.
- */
+// Bateria 4: dígrafos, OUT contra IN
+// Cada grafo é resolvido nos dois modos, para MDS e MWDS
 static void run_digraph_modes(FILE* csv) {
   print_table_header("=== BATERIA 4: Dígrafos, OUT vs IN (V = BENCH_V_FIXED) ===");
   const double probs[] = {0.10, 0.25, 0.50};
@@ -471,16 +423,9 @@ static void run_digraph_modes(FILE* csv) {
   }
 }
 
-/* ========================================================================= */
-/* Bateria 5: Vértices inativos                                              */
-/* ========================================================================= */
-
-/**
- * Grafo ER com V = 20 (p = 0.25) em que se desativam progressivamente
- * vértices (ficando 20, 16, 12, 8 ativos). O gerador de subconjuntos percorre
- * sempre os 2^V subconjuntos de [0, V-1], mas só os 2^(ativos) formados por
- * vértices ativos são verificados: mostra o custo de gerar candidatos inúteis.
- */
+// Bateria 5: vértices inativos
+// Desativa vértices (ficam 20, 16, 12, 8 ativos). Gera sempre 2^V subconjuntos,
+// mas só verifica os que têm vértices ativos.
 static void run_inactive(FILE* csv) {
   print_table_header("=== BATERIA 5: Vértices inativos (ER, V = BENCH_V_FIXED + 2) ===");
   const uint16_t V = BENCH_V_FIXED + 2;
@@ -489,7 +434,7 @@ static void run_inactive(FILE* csv) {
   for (size_t i = 0; i < num_counts; i++) {
     Graph* g = make_er_graph(V, 0.25, false, SEEDS[0]);
     if (!g) continue;
-    /* Desativa os vértices de índice mais alto até restarem os pedidos */
+    // desativa os vértices de índice mais alto
     for (uint16_t v = V; v-- > 0 &&
                          IndicesSetGetNumElems(GraphGetActiveVertices(g)) >
                              active_counts[i];) {

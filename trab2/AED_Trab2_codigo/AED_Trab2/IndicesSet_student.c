@@ -16,10 +16,10 @@
  */
 
 /*
- *  STUDENT NAME :
- *  STUDENT NUMBER :
- *  STUDENT NAME :
- *  STUDENT NUMBER :
+ *  STUDENT NAME : João André Silva Vieira
+ *  STUDENT NUMBER : 132523
+ *  STUDENT NAME : Rafael Alexandre Almeida Alves
+ *  STUDENT NUMBER : 131828
  */
 
 /*
@@ -246,16 +246,15 @@ void IndicesSetFill(IndicesSet* p) {
 void IndicesSetInvert(IndicesSet* p) {
   if (!p) return;
 
-  /* Complemento palavra a palavra: cada bit a 1 passa a 0 e vice-versa. */
+  // inverte palavra a palavra
   for (uint32_t i = 0; i < p->num_words; i++) {
     p->bits[i] = ~p->bits[i];
   }
 
-  /* Os bits de "padding" da última palavra (índices >= range) também foram
-   * invertidos e ficaram a 1: têm de voltar a 0 para manter o invariante. */
+  // os bits de padding da última palavra têm de voltar a 0
   p->bits[p->num_words - 1] &= get_last_word_mask(p->range);
 
-  /* |complemento| = range - |p| (evita percorrer de novo as palavras). */
+  // tamanho do complemento = range - tamanho atual
   p->num_elems = (uint32_t)p->range - p->num_elems;
 }
 
@@ -285,8 +284,7 @@ uint32_t IndicesSetGetNumElems(const IndicesSet* p) {
 bool IndicesSetIsSubset(const IndicesSet* p1, const IndicesSet* p2) {
   if (!p1 || !p2 || p1->range != p2->range) return false;
 
-  /* p1 ⊆ p2 sse não existe nenhum bit a 1 em p1 que esteja a 0 em p2.
-   * Em cada palavra, (p1 & ~p2) isola exatamente esses bits "em falta". */
+  // se houver um bit a 1 em p1 que está a 0 em p2, não é subconjunto
   for (uint32_t i = 0; i < p1->num_words; i++) {
     if ((p1->bits[i] & ~p2->bits[i]) != 0) return false;
   }
@@ -347,8 +345,7 @@ bool IndicesSetIntersection(IndicesSet* p1, const IndicesSet* p2) {
 bool IndicesSetDifference(IndicesSet* p1, const IndicesSet* p2) {
   if (!p1 || !p2 || p1->range != p2->range) return false;
 
-  /* p1 \ p2 = p1 ∩ complemento(p2): mantém em p1 só os bits que NÃO estão
-   * em p2. Como p1 já tem o padding a 0, o resultado também o tem. */
+  // fica só com os bits de p1 que não estão em p2
   for (uint32_t i = 0; i < p1->num_words; i++) {
     p1->bits[i] &= ~p2->bits[i];
   }
