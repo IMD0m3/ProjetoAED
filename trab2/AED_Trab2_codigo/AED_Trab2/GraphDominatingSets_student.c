@@ -112,6 +112,7 @@ static IndicesSet* exhaustive_dominating_search(const Graph* g,
     g_subsets_generated++;
 
     // ignora candidatos com vértices inativos
+    // (o continue salta para o while, por isso o próximo subconjunto é gerado na mesma)
     if (!IndicesSetIsSubset(candidate, active)) continue;
 
     if (is_dominating_with_buffer(g, candidate, dom_type, buffer)) {

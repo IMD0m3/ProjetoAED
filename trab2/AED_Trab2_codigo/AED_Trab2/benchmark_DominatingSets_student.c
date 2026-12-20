@@ -92,7 +92,7 @@ typedef struct {
   double edge_probability; /**< Probabilidade de aresta p (se aplicável) */
   unsigned int seed;       /**< Semente do gerador (0 se não aplicável) */
   int repetitions;         /**< Nº de repetições usadas para medir o tempo */
-  double time_ms;          /**< Tempo médio de execução (ms) */
+  double time_ms;          /**< Tempo mediano de execução (ms) */
   uint64_t subsets_generated; /**< Contador g_subsets_generated (= 2^V) */
   uint64_t dominance_checks;  /**< Contador g_dominance_checks */
   uint64_t vertex_checks;     /**< Contador g_vertex_checks */
@@ -103,8 +103,10 @@ typedef struct {
   double opt_solution_weight; /**< Peso acumulado da solução ótima */
 } BenchmarkResult;
 
-// Tempo mínimo acumulado (ms) para a média ser fiável em grafos pequenos
+// Tempo mínimo acumulado (ms) para o tempo ser fiável em grafos pequenos
 #define MIN_TOTAL_TIME_MS 50.0
+// Mínimo de repetições, mesmo nos grafos grandes (para poder tirar a mediana)
+#define MIN_REPETITIONS 3
 #define MAX_REPETITIONS 2000
 
 // Tamanhos das baterias. Podem ser reduzidos na compilação (ex: para o valgrind):
@@ -164,8 +166,23 @@ static void print_terminal_row(const BenchmarkResult* r) {
          r->solutions_found, r->opt_solution_size, r->opt_solution_weight);
 }
 
+// Compara dois tempos (para o qsort)
+static int compare_doubles(const void* a, const void* b) {
+  double x = *(const double*)a;
+  double y = *(const double*)b;
+  return (x > y) - (x < y);
+}
+
+// Mediana de um array de tempos (ordena o array)
+static double median_time(double* times, int n) {
+  qsort(times, (size_t)n, sizeof(double), compare_doubles);
+  if (n % 2 == 1) return times[n / 2];
+  return (times[n / 2 - 1] + times[n / 2]) / 2.0;
+}
+
 // Executa um ensaio: resolve o MDS (ou MWDS) de g e regista tempo e contadores.
-// Repete até acumular MIN_TOTAL_TIME_MS e usa o tempo médio.
+// Repete até acumular MIN_TOTAL_TIME_MS e pelo menos MIN_REPETITIONS vezes.
+// O tempo guardado é a mediana, para uma execução lenta não estragar o resultado.
 // Os contadores são os da última execução. Imprime no terminal e escreve no CSV.
 static BenchmarkResult run_single_benchmark(FILE* csv, const char* experiment,
                                             const char* topology, Graph* g,
@@ -186,6 +203,7 @@ static BenchmarkResult run_single_benchmark(FILE* csv, const char* experiment,
   res.seed = seed;
 
   IndicesSet* opt_set = NULL;
+  static double times[MAX_REPETITIONS];  // tempo de cada repetição
   double total_ms = 0.0;
   int reps = 0;
 
@@ -203,12 +221,14 @@ static BenchmarkResult run_single_benchmark(FILE* csv, const char* experiment,
     }
     double end_t = get_time_ms();
 
-    total_ms += end_t - start_t;
+    times[reps] = end_t - start_t;
+    total_ms += times[reps];
     reps++;
-  } while (total_ms < MIN_TOTAL_TIME_MS && reps < MAX_REPETITIONS);
+  } while ((total_ms < MIN_TOTAL_TIME_MS || reps < MIN_REPETITIONS) &&
+           reps < MAX_REPETITIONS);
 
   res.repetitions = reps;
-  res.time_ms = total_ms / reps;
+  res.time_ms = median_time(times, reps);
   res.subsets_generated = g_subsets_generated;
   res.dominance_checks = g_dominance_checks;
   res.vertex_checks = g_vertex_checks;
